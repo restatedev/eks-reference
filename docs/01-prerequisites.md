@@ -23,6 +23,10 @@ checklist has passed.
 - [ ] At least three eligible nodes each have 24 vCPU and 50 GiB memory
       available for new pod requests after existing workload requests.
 - [ ] The EBS CSI driver is installed and healthy.
+- [ ] The cluster runs Kubernetes 1.34 or later, which the gp3
+      VolumeAttributesClass tiers need. On an older cluster, skip the tiers:
+      the manual path applies them separately, and the Terraform path needs
+      `create_gp3_performance_tiers = false`.
 - [ ] Restate data will use persistent EBS, not instance-store volumes.
 - [ ] The EKS cluster uses the IPv4 IP family; this reference does not support
       IPv6 clusters.

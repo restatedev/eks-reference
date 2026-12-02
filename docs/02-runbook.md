@@ -236,15 +236,23 @@ and nothing in the cluster has changed yet.
 
 ## Step 4: Create storage and the Restate cluster
 
-Apply the StorageClass first and inspect it before creating PVCs:
+Apply the StorageClass and the gp3 VolumeAttributesClass tiers first, and
+inspect them before creating PVCs:
 
 ```bash
 kubectl apply -f resources/03-gp3-storageclass.yaml
 kubectl get storageclass restate-gp3 -o yaml
+kubectl get volumeattributesclass
 ```
 
 The expected class uses encrypted XFS, 6000 IOPS, 500 MiB/s,
-`WaitForFirstConsumer`, and `reclaimPolicy: Retain`.
+`WaitForFirstConsumer`, and `reclaimPolicy: Retain`. The five
+`restate-gp3-*` tiers let you change IOPS and throughput later without
+recreating volumes; see
+[Change storage performance](05-operations.md#change-storage-performance).
+On Kubernetes older than 1.34, the VolumeAttributesClass objects fail to
+apply, because their `storage.k8s.io/v1` API does not exist there. The
+StorageClass is still created and works.
 
 Before the first cluster apply, choose the metadata provider. The canonical
 manifest uses the replicated provider validated by this repository. An S3

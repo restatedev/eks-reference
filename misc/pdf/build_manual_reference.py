@@ -21,9 +21,9 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT = "output/pdf/restate-eks-manual-deployment-reference.pdf"
-DEFAULT_SOURCE_COMMIT = "b31a2e8274bf56fc7493188b903e55106ac42d08"
-DEFAULT_SOURCE_DATE = "2026-09-04"
-DEFAULT_PREPARED = "4 September 2026"
+DEFAULT_SOURCE_COMMIT = "ef47f0c5316b7077fb4eacebdab53975106e18d6"
+DEFAULT_SOURCE_DATE = "2026-12-02"
+DEFAULT_PREPARED = "2 December 2026"
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--output", default=DEFAULT_OUTPUT)
@@ -466,7 +466,7 @@ story.append(
         ["Component", "Reference value", "Operational meaning"],
         [
             ("Restate", "3 replicas; 24 vCPU and 50 GiB each", "Requires three different eligible nodes"),
-            ("Data", "256 GiB encrypted gp3 per pod; Retain", "Monitor /restate-data and expand with operational headroom"),
+            ("Data", "256 GiB encrypted gp3 per pod; Retain", "Monitor /restate-data and expand with headroom; raise IOPS and throughput with a restate-gp3-* tier"),
             ("Snapshots", "Dedicated S3 bucket through IRSA", "One bucket or unique prefix per Restate cluster"),
             ("Network", "Default-deny policies where enforced", "Admin 9070 stays private; SDK port 9080 is isolated"),
             ("Exposure", "ClusterIP only", "No ingress, DNS, public endpoint, or auth gateway is created"),
@@ -508,6 +508,7 @@ story.append(
             ("Identity", "AWS account, region, EKS name, and kubectl context are confirmed", "Prevents a correct deployment to the wrong environment"),
             ("Capacity", "3 eligible nodes each have at least 24 CPU and 50 GiB remaining by requests", "Hard host anti-affinity allows one Restate pod per node"),
             ("Storage", "EBS CSI controller is healthy; persistent EBS is supported", "The three data volumes must survive node replacement"),
+            ("Kubernetes", "1.34 or later, if you will use the gp3 performance tiers", "Older versions reject the tiers; the StorageClass still works. With Terraform, set create_gp3_performance_tiers = false"),
             ("IP family", "EKS reports ipv4 and a Service IPv4 CIDR", "The supplied Service-CIDR policy is IPv4-only"),
             ("NetworkPolicy", "Enforcement state and trust decision are documented", "Objects are inert unless the CNI enforces them"),
             ("Snapshots", "A unique, dedicated S3 bucket exists in the target region", "The configured snapshot prefix is shared by every default install"),
@@ -628,7 +629,7 @@ story.append(
             ("1", "resources/00-namespaces.yaml", "Create restate-operator and restate-apps; leave restate to the operator"),
             ("2", "resources/01-restate-snapshots-iam-policy.json", "Render a temporary policy with the dedicated bucket"),
             ("3", "resources/02-restate-operator.values.yaml", "Pass to Helm as values; this file is not a kubectl manifest"),
-            ("4", "resources/03-gp3-storageclass.yaml", "Create encrypted gp3 with Retain and delayed binding"),
+            ("4", "resources/03-gp3-storageclass.yaml", "Create encrypted gp3 with Retain and delayed binding, plus five performance tiers"),
             ("5", "resources/04-restate-cluster.yaml", "Set region, bucket, and snapshot role ARN; then apply"),
             ("6", "resources/06-restate-service-cidr-egress.yaml", "Render with the real Service CIDR where policy is enforced"),
             ("Optional", "resources/05-restate-compute.yaml", "Apply only after a real SDK service image is set"),
@@ -811,13 +812,14 @@ story.append(
         """
 kubectl apply -f resources/03-gp3-storageclass.yaml
 kubectl get storageclass restate-gp3 -o yaml
+kubectl get volumeattributesclass
 """
     )
 )
 story.append(
     callout(
         "EXPECTED STORAGE",
-        "Each pod starts with 256 GiB. The StorageClass uses EBS CSI, encrypted XFS, 6000 IOPS, 500 MiB/s, WaitForFirstConsumer, allowVolumeExpansion, and reclaimPolicy Retain. Monitor /restate-data on every pod and expand with operational headroom. Retain preserves EBS after PVC deletion; it does not perform automatic recovery.",
+        "Each pod starts with 256 GiB. The StorageClass uses EBS CSI, encrypted XFS, 6000 IOPS, 500 MiB/s, WaitForFirstConsumer, allowVolumeExpansion, and reclaimPolicy Retain. Monitor /restate-data on every pod and expand with operational headroom. Retain preserves EBS after PVC deletion; it does not perform automatic recovery. The five restate-gp3-* VolumeAttributesClass tiers, from 6000 IOPS / 500 MiB/s to 80,000 IOPS / 2000 MiB/s, change a live volume later; they need Kubernetes 1.34.",
         "blue",
     )
 )
@@ -1022,7 +1024,7 @@ story.append(
     )
 )
 story.append(P("Customer-facing exposure", "H2Custom"))
-story.append(P("Keep the operator-managed <b>svc/restate</b> as a ClusterIP because it carries both ingress 8080 and unauthenticated admin 9070. If shared ingress is required, create a separately owned Service or Ingress for <b>8080 only</b>, prefer internal exposure, add authentication, update the allowed network peer, and set the advertised ingress address deliberately."))
+story.append(P("Keep the operator-managed <b>svc/restate</b> as a ClusterIP because it carries both ingress 8080 and unauthenticated admin 9070. If shared ingress is required, create a separately owned Service or Ingress for <b>8080 only</b>, prefer internal exposure, add authentication, update the allowed network peer, and set the advertised ingress address deliberately. Keep clients inside the VPC on the ClusterIP Service or an internal load balancer: a public hostname sends their traffic out through the NAT gateway and back in."))
 story.append(PageBreak())
 
 # 11
@@ -1072,6 +1074,8 @@ story.append(P("Safe-change pattern", "H2Custom"))
 story.append(bullet("Verify cluster health and a recent snapshot before changing runtime sizing, storage, image, chart, or experimental settings."))
 story.append(bullet("Review one change at a time. Pod-template changes can roll all three stateful pods and move partition leadership."))
 story.append(bullet("Monitor /restate-data on every pod. Expand with operational headroom, then confirm capacity."))
+story.append(bullet("To raise IOPS or throughput, set volumeAttributesClassName to a restate-gp3-* tier. EBS runs one change per volume at a time and at most four in 24 hours, so change size and tier in the same apply. Once a tier is set, do not remove the field; select restate-gp3-6k-500 to return to the default."))
+story.append(bullet("Increase load in steps, and test a sustained rate for at least an hour. Watch RocksDB write stops, the log-server compaction backlog, and EBS write throughput against the tier."))
 story.append(bullet("For upgrades, revalidate release compatibility and profile-derived settings; changing only the image is incomplete."))
 story.append(PageBreak())
 

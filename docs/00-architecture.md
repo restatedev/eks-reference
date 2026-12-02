@@ -333,6 +333,13 @@ capacity while enough operational headroom remains. Choose a larger initial
 value before the first apply when the expected workload requires it. See
 [Monitor and expand storage](05-operations.md#monitor-and-expand-storage).
 
+Disk throughput matters as much as capacity. Under sustained heavy load the
+volume can become the limit; see
+[Running under load](05-operations.md#running-under-load).
+`resources/03-gp3-storageclass.yaml` also defines VolumeAttributesClass tiers from 6000 IOPS / 500 MiB/s to
+80,000 IOPS / 2000 MiB/s. They change a live volume without recreating it. See
+[Change storage performance](05-operations.md#change-storage-performance).
+
 `Retain` is a safety net, not an automatic restore process. A Released PV keeps
 its former claim reference and must be handled explicitly during recovery.
 

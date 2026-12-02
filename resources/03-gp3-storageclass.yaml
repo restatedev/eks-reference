@@ -18,8 +18,8 @@
 # 500 MiB/s — the volume, not rocksdb, is the ceiling). Regional gp3 volumes can
 # go to 80000 IOPS and 2000 MiB/s when the volume size, provisioned IOPS, and
 # instance support them; the older 16000/1000 limits still apply on Outposts.
-# Change new-volume defaults here, or existing volumes through a
-# VolumeAttributesClass.
+# Change new-volume defaults here, or move existing volumes to one of the
+# VolumeAttributesClass tiers at the end of this file.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
@@ -42,3 +42,69 @@ allowVolumeExpansion: true
 # does NOT affect already-provisioned volumes — patch those directly:
 #   kubectl patch pv <pv> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
 reclaimPolicy: Retain
+# gp3 performance tiers. A StorageClass sets IOPS and throughput only when a
+# volume is created; a VolumeAttributesClass changes them on a live volume,
+# without a restart. Select one with spec.storage.volumeAttributesClassName
+# in resources/04-restate-cluster.yaml. The procedure and EBS limits are in
+# docs/05-operations.md#change-storage-performance.
+#
+# Names are <IOPS>-<MiB/s>. The first tier matches the StorageClass above, so
+# a volume can always go back to the default. Every tier fits the 256 GiB
+# initial volume: gp3 allows at most 500 IOPS per GiB, so 80000 IOPS needs
+# 160 GiB.
+#
+# Why these exist: under sustained heavy load the volume can be the limit.
+# See docs/05-operations.md#running-under-load.
+#
+# Requires Kubernetes 1.34 or later (VolumeAttributesClass is GA in
+# storage.k8s.io/v1) and an EBS CSI driver that supports volume modification.
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata:
+  name: restate-gp3-6k-500
+driverName: ebs.csi.aws.com
+parameters:
+  type: gp3
+  iops: "6000"
+  throughput: "500"
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata:
+  name: restate-gp3-12k-500
+driverName: ebs.csi.aws.com
+parameters:
+  type: gp3
+  iops: "12000"
+  throughput: "500"
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata:
+  name: restate-gp3-20k-600
+driverName: ebs.csi.aws.com
+parameters:
+  type: gp3
+  iops: "20000"
+  throughput: "600"
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata:
+  name: restate-gp3-40k-1000
+driverName: ebs.csi.aws.com
+parameters:
+  type: gp3
+  iops: "40000"
+  throughput: "1000"
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata:
+  name: restate-gp3-80k-2000
+driverName: ebs.csi.aws.com
+parameters:
+  type: gp3
+  iops: "80000"
+  throughput: "2000"

@@ -177,7 +177,7 @@ deployment paths:
 | [`00-namespaces.yaml`](resources/00-namespaces.yaml) | Operator and compute namespaces; compute ingress isolation |
 | [`01-restate-snapshots-iam-policy.json`](resources/01-restate-snapshots-iam-policy.json) | Least-privilege S3 snapshot policy |
 | [`02-restate-operator.values.yaml`](resources/02-restate-operator.values.yaml) | Restate operator Helm values |
-| [`03-gp3-storageclass.yaml`](resources/03-gp3-storageclass.yaml) | Encrypted `restate-gp3` StorageClass with retained PVs |
+| [`03-gp3-storageclass.yaml`](resources/03-gp3-storageclass.yaml) | Encrypted `restate-gp3` StorageClass with retained PVs, plus gp3 performance tiers for live volumes |
 | [`04-restate-cluster.yaml`](resources/04-restate-cluster.yaml) | Three-node `RestateCluster` and runtime configuration |
 | [`05-restate-compute.yaml`](resources/05-restate-compute.yaml) | Example `RestateDeployment` for an SDK service |
 | [`06-restate-service-cidr-egress.yaml`](resources/06-restate-service-cidr-egress.yaml) | Lets Restate reach service ClusterIPs where the CNI enforces NetworkPolicy |

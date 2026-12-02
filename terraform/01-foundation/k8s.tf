@@ -22,6 +22,22 @@ locals {
     for m in local.namespace_file_docs :
     "${m.metadata.namespace}/${m.metadata.name}" => m if m.kind == "NetworkPolicy"
   }
+
+  # resources/03-gp3-storageclass.yaml holds the StorageClass and the gp3
+  # VolumeAttributesClass tiers, separated the same way.
+  storage_file_docs = [
+    for doc in split("\n---", file("${path.module}/../../resources/03-gp3-storageclass.yaml")) :
+    yamldecode(doc) if trimspace(doc) != ""
+  ]
+
+  gp3_storage_class = one([
+    for m in local.storage_file_docs : m if m.kind == "StorageClass"
+  ])
+
+  volume_attributes_classes = {
+    for m in local.storage_file_docs :
+    m.metadata.name => m if m.kind == "VolumeAttributesClass"
+  }
 }
 
 resource "kubernetes_manifest" "namespaces" {
@@ -39,5 +55,10 @@ resource "kubernetes_manifest" "network_policies" {
 }
 
 resource "kubernetes_manifest" "gp3_storage_class" {
-  manifest = yamldecode(file("${path.module}/../../resources/03-gp3-storageclass.yaml"))
+  manifest = local.gp3_storage_class
+}
+
+resource "kubernetes_manifest" "volume_attributes_classes" {
+  for_each = var.create_gp3_performance_tiers ? local.volume_attributes_classes : {}
+  manifest = each.value
 }

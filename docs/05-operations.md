@@ -75,6 +75,15 @@ Keep `svc/restate` as a ClusterIP. If port 9070 needs shared access, place a
 suitable authentication and authorization layer in front of it rather than
 publishing it directly through a LoadBalancer or Ingress.
 
+If you expose ingress (port 8080) on a public load balancer, keep clients
+inside the VPC on a private path: the ClusterIP Service or an internal load
+balancer. A public hostname resolves to public addresses from inside the VPC
+too, so pods in private subnets reach it through the NAT gateway and back in
+through the load balancer. On a Restate Cloud benchmark cluster, in-VPC load
+that used the public endpoint sent about 690 GiB through NAT in one afternoon.
+This traffic pays NAT processing charges and adds network hops to every
+request.
+
 ### Web UI and the playground
 
 Restate serves its Web UI on the **admin** port, so the port-forward above also
@@ -190,6 +199,16 @@ Restate needs no agent or sidecar; the work is on the platform side.
   enough headroom for the time your change process takes. This repository does
   not install an observability stack, so connect these signals to the
   platform's existing monitoring before handing the cluster over.
+- **Load.** These four signals show which resource limits a busy cluster. Watch
+  them per pod; see [Running under load](#running-under-load) for what they
+  mean.
+
+  | Signal | Source |
+  |---|---|
+  | RocksDB write stops | `restate_rocksdb_is_write_stopped` |
+  | Log-server compaction backlog | `restate_rocksdb_estimate_pending_compaction_bytes{db="log-server"}` |
+  | Disk write throughput against the provisioned tier | EBS CloudWatch `VolumeWriteBytes` per volume (a sum per period: divide by the period in seconds to get bytes/s) |
+  | Invoker concurrency slots in use | `restate_invoker_concurrency_slots_acquired` minus `restate_invoker_concurrency_slots_released` |
 
 For a direct point-in-time check:
 
@@ -198,6 +217,36 @@ kubectl -n restate exec restate-0 -- df -h /restate-data
 kubectl -n restate exec restate-1 -- df -h /restate-data
 kubectl -n restate exec restate-2 -- df -h /restate-data
 ```
+
+## Running under load
+
+These results come from a benchmark by Restate Cloud, Restate's managed
+service, on a three-node cluster of the same design with smaller nodes
+(16 vCPU, 48 partitions, replicated log). It drove a workflow
+benchmark at up to 8,500 workflows/s for five minutes and 6,000 workflows/s for
+an hour.
+
+- **Increase load in steps, starting low.** Twice, a run that started at a
+  high rate on an idle cluster stalled before it recovered. Memtables filled
+  faster than RocksDB could flush them, and RocksDB stopped writes: it blocks
+  all writes until flushing catches up. A write stop applies to the whole
+  partition store on that pod, so every partition led there stalls together.
+  A run that stepped up from 500 workflows/s reached 8,500 workflows/s without
+  failures. Increase benchmarks and planned traffic migrations in steps the
+  same way.
+- **Under sustained load the volume can be the limit.** Short runs were limited by
+  CPU. Over an hour at 6,000 workflows/s, the busiest node wrote about
+  550 MiB/s to a 600 MiB/s volume, its log-server compaction backlog grew from
+  17 to 108 GiB, and p99 latency rose from 181 to 693 ms while throughput held.
+  A run of a few minutes ends before compaction has to compete with incoming
+  writes, so test for at least an hour before you trust a sustained rate. When
+  disk throughput stays near the tier and the compaction backlog keeps growing,
+  move to a faster tier: see
+  [Change storage performance](#change-storage-performance).
+- **Invoker slots limit concurrency.** Each pod runs at most
+  `RESTATE_WORKER__INVOKER__CONCURRENT_INVOCATIONS_LIMIT` invocations at once.
+  When slots in use stay at that limit while CPU has headroom, invocations wait
+  for a slot. Latency then grows while CPU, memory and disk look healthy.
 
 ## Verify the snapshot path
 
@@ -498,6 +547,40 @@ kubectl -n restate exec restate-0 -- df -h /restate-data
 kubectl -n restate exec restate-1 -- df -h /restate-data
 kubectl -n restate exec restate-2 -- df -h /restate-data
 ```
+
+### Change storage performance
+
+`resources/03-gp3-storageclass.yaml` defines gp3 tiers as VolumeAttributesClass
+objects, from `restate-gp3-6k-500` (the StorageClass default) to
+`restate-gp3-80k-2000`. Set `spec.storage.volumeAttributesClassName` in
+`resources/04-restate-cluster.yaml` to one of them and apply. The operator
+updates each PVC, and the EBS CSI driver modifies the attached volume in place.
+
+EBS rules decide how to plan the change:
+
+| Rule | Consequence |
+|---|---|
+| At most four modifications per volume in 24 hours, one at a time | Change size and tier in the same apply. Tested with EBS CSI driver v1.68.1 and csi-resizer v2.3.0: one PVC patch that changes both produces a single EBS modification. A second change waits until the first completes, which can take hours on a large volume. |
+| At most 500 IOPS per GiB | 20,000 IOPS needs at least 40 GiB, and 80,000 IOPS needs 160 GiB |
+| Volumes never shrink | Size changes are one-way. IOPS and throughput can go down again. |
+| The instance limits EBS too | A tier above the node's EBS bandwidth gives no more throughput. Check with `aws ec2 describe-instance-types --instance-types <type> --query 'InstanceTypes[].EbsInfo.EbsOptimizedInfo'`. |
+
+Do not remove `volumeAttributesClassName` once a tier has been applied:
+Kubernetes rejects removing the field from a PVC. To return to the
+StorageClass values, select `restate-gp3-6k-500`.
+
+Confirm the modification on every volume:
+
+```bash
+kubectl -n restate get pvc -o custom-columns='NAME:.metadata.name,SIZE:.status.capacity.storage,TIER:.status.currentVolumeAttributesClassName,MODIFY:.status.modifyVolumeStatus.status'
+```
+
+`TIER` shows the new class once EBS has accepted the change, and `MODIFY` is
+then empty. EBS can take longer to reach full performance. `Infeasible` means
+EBS rejected the parameters, for example because of the IOPS-per-GiB limit.
+Set the field back to its previous value to cancel. A change that stays
+`InProgress` is waiting for an earlier modification or for the 24-hour limit,
+and continues without action.
 
 ### Change runtime sizing or configuration
 

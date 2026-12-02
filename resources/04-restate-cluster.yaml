@@ -395,3 +395,9 @@ spec:
     # storageRequestBytes with enough operational headroom.
     storageClassName: restate-gp3
     storageRequestBytes: 274877906944
+    # Unset: volumes keep the StorageClass's 6000 IOPS / 500 MiB/s. To change
+    # IOPS and throughput on the live volumes, name one of the tiers in
+    # resources/03-gp3-storageclass.yaml. EBS runs one modification per
+    # volume at a time, so change size and tier in the same apply. See
+    # docs/05-operations.md#change-storage-performance.
+    # volumeAttributesClassName: restate-gp3-20k-600

@@ -58,3 +58,15 @@ variable "create_service_cidr_egress_policy" {
   type        = bool
   default     = true
 }
+
+variable "create_gp3_performance_tiers" {
+  description = <<-EOT
+    Whether stage 01 applies the restate-gp3-* VolumeAttributesClass tiers from
+    resources/03-gp3-storageclass.yaml. They use the storage.k8s.io/v1 API,
+    which exists from Kubernetes 1.34, and the plan fails on older clusters
+    while this is true. Set false on Kubernetes 1.33 or older; the StorageClass
+    is applied either way.
+  EOT
+  type        = bool
+  default     = true
+}
