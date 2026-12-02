@@ -21,7 +21,7 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT = "output/pdf/restate-eks-manual-deployment-reference.pdf"
-DEFAULT_SOURCE_COMMIT = "d1795265e60420ba9c1c976da8ca1300c6beec6d"
+DEFAULT_SOURCE_COMMIT = "26b6bc6a79d55f70f28c206e5def83120d949be8"
 DEFAULT_SOURCE_DATE = "2026-12-02"
 DEFAULT_PREPARED = "2 December 2026"
 
