@@ -12,10 +12,7 @@ intentional. A customer performing a standard installation can skip it.
 
 ## Kept 1:1
 
-- **Image** `docker.restate.dev/restatedev/restate:1.8.1`, the release the
-  profile runs. Restate Cloud pins a date-suffixed security rebuild of it; this
-  reference uses the plain tag, which moves to each rebuild (see
-  [Restate image updates](05-operations.md#restate-image-updates)).
+- **Restate release** 1.8.1, the release the profile runs.
 - **Sizing**: 3 replicas × requests 24 CPU / 50 Gi. Limits are **memory-only on
   purpose** (the profile expresses "no CPU limit"): Restate may burst above 24
   cores when the node has headroom. Leave the CPU limit unset.
@@ -27,10 +24,6 @@ intentional. A customer performing a standard installation can skip it.
   inside the 50 Gi limit: 20 GiB rocksdb (≤60% of it memtables) + 3 GiB
   bifrost cache + 6 GiB invoker + 4 GiB query engine = 33 GiB accounted, rest
   is unaccounted-overhead headroom.
-- **vqueues, scoped virtual objects and service protocol v7** are on by
-  default from Restate 1.8. The profile still sets the 1.7 flags that enabled
-  them (`RESTATE_EXPERIMENTAL_ENABLE_*`); they have no effect on 1.8, so this
-  reference drops them.
 - **Scheduling**: required hostname anti-affinity + preferred zone spread; the
   `cloud.restate.dev/interruptible` toleration (inert unless you taint nodes
   with it).
@@ -48,8 +41,17 @@ intentional. A customer performing a standard installation can skip it.
 - restate-cloud-ingress network peers, `AWS_EXTERNAL_ID`, storage accounting
 - `NODE_IP` env (part of cloud's shared rendering; nothing in this manifest
   consumes it)
+- the `RESTATE_EXPERIMENTAL_ENABLE_*` settings for vqueues, scoped virtual
+  objects, service protocol v7 and unique random seeds. The profile still sets
+  them, but Restate 1.8 turns these features on by default and ignores the
+  settings.
 
 ## Adapted
+
+- Image tag: Restate Cloud pins a date-suffixed security rebuild, such as
+  `1.8.1-20261130`. This reference uses the plain `1.8.1` tag, which moves to
+  each rebuild; see
+  [Restate image updates](05-operations.md#restate-image-updates).
 
 - Bootstrap: cloud's startup wrapper lets pod 0 self-provision on first boot;
   here the container command keeps only the address-list / node-id derivation

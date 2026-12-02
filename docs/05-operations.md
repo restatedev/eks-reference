@@ -613,7 +613,7 @@ the plain tag (`1.8.1`) moves to the newest rebuild.
 
 | Tag | Changes | Use it when |
 |---|---|---|
-| `1.8.1` | Moves to each rebuild | Pods that pull a fresh image should get the newest rebuild without a manifest change |
+| `1.8.1` | Moves to each rebuild | Nodes that pull the image for the first time should get the newest rebuild without a manifest change |
 | `1.8.1-YYYYMMDD` | Never changes | Every node must run the exact image that was reviewed; update the tag on a schedule |
 
 With the plain tag, a node that has already pulled it keeps its cached copy, so
@@ -625,41 +625,26 @@ Restate rebuilds only the two newest minor versions. When 1.9 is released, 1.7
 stops receiving rebuilds, so plan each move to a newer minor version before
 that happens.
 
-### Upgrade from Restate 1.7
-
-Installs made from earlier versions of this repository run Restate 1.7.7. Moving
-to 1.8.1 is an in-place rolling upgrade. Read the
-[upgrade and rollback guidance](https://github.com/restatedev/restate/blob/v1.8.1/release-notes/v1.8.0.md#upgrade--rollback-guidance) in the 1.8.0
-release notes first. For this reference:
-
-- every node must run 1.7.3 or later before the upgrade, which 1.7.7 meets;
-- invocations pinned to service protocol v3 or older fail on 1.8. Run the
-  [SQL check](https://github.com/restatedev/restate/blob/v1.8.1/release-notes/v1.8.0.md#service-protocol-v3-and-older-no-longer-supported) before
-  the upgrade, and let those invocations finish or terminate them;
-- each partition runs a one-time migration when it first gets a leader on 1.8,
-  and does not serve requests until it finishes. A cluster that already ran
-  vqueues on 1.7.7, as this reference did, has little to migrate;
-- the four `RESTATE_EXPERIMENTAL_ENABLE_*` settings that 1.7.7 needed have no
-  effect on 1.8 and are removed from `resources/04-restate-cluster.yaml`;
-- to [roll back](https://github.com/restatedev/restate/blob/v1.8.1/release-notes/v1.8.0.md#rolling-back) to 1.7, use the old image with
-  `RESTATE_EXPERIMENTAL_ENABLE_VQUEUES` and
-  `RESTATE_EXPERIMENTAL_ENABLE_SCOPED_VIRTUAL_OBJECTS` set to `true`. A rollback
-  is no longer possible after you turn on
-  `experimental-enable-schema-bilrost-encoding` or
-  `experimental-enable-inconsistent-state-mutation-cleanup`, so leave both off
-  until you are sure you will stay on 1.8.
-
-Roll one pod at a time and check `restatectl status` between pods.
-
 ### Upgrade Restate or the operator
 
-The image and chart are intentionally pinned. Before upgrading:
+The chart and the Restate release are pinned. The image tag still receives
+security rebuilds of that release, as described above.
+
+Restate supports upgrading one minor version at a time, for example from 1.8 to
+1.9, without skipping a minor version. If a new version causes problems, you can
+roll back to the latest patch release of the previous minor version, as long as
+you have not turned on a feature that only the newer version has. Upgrade to the
+latest patch release of your minor version even when you are not on the newest
+minor version. [Upgrading Restate](https://docs.restate.dev/server/upgrading)
+describes the compatibility policy and the rolling-update procedure.
+
+Before upgrading:
 
 1. read both Restate and operator release notes;
 2. verify that the operator version supports the target Restate version and CRD;
 3. revalidate every `RESTATE_*` setting, including any `RESTATE_EXPERIMENTAL_*`
    option, and the profile-derived tuning in `resources/04-restate-cluster.yaml`;
-4. take and verify a snapshot;
+4. take and verify a [snapshot](https://docs.restate.dev/server/snapshots);
 5. test the change outside production;
 6. update the documented version baseline and profile-fidelity notes with the
    manifests.

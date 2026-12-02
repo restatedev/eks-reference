@@ -10,7 +10,8 @@ cross-component problem, or changing the supplied defaults.
 
 The operator behavior described here was verified against the
 [Restate operator](https://github.com/restatedev/restate-operator) at Helm chart
-version `3.2.2`.
+version `3.0.1` and updated from the release notes up to `3.2.2`, the pinned
+version.
 
 ## Design summary
 
@@ -27,6 +28,9 @@ version `3.2.2`.
   and is intentionally restricted to the operator and local port-forward use.
 - NetworkPolicies provide the isolation boundary only when the cluster CNI
   enforces them.
+
+For how Restate replicates partitions, the log and metadata across nodes, see
+[Restate clusters](https://docs.restate.dev/server/clusters).
 
 ## Logical topology
 
@@ -352,7 +356,9 @@ s3://<dedicated-bucket>/restate/snapshots/
 The prefix is the same in every installation because the namespace is
 `restate`. A snapshot repository belongs to exactly one Restate cluster, so the
 bucket must be dedicated to this deployment unless the prefix is deliberately
-made cluster-specific in both IAM and Restate configuration.
+made cluster-specific in both IAM and Restate configuration. For how Restate
+creates and uses snapshots, see
+[Snapshots](https://docs.restate.dev/server/snapshots).
 
 ## IAM for snapshots
 

@@ -258,6 +258,7 @@ waiting after the deadline and reports the phase `Overdue`. `onTimeout: force`,
 or `spec.restate.deletePolicy: force`, deregisters without waiting and abandons
 the invocations still in flight; use it only after deciding that they may be
 lost.
+
 If the target `RestateCluster` no longer exists, the operator permits immediate
 cleanup because it cannot query or drain through that cluster.
 
