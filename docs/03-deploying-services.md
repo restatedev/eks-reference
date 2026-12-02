@@ -35,7 +35,8 @@ described below. Upstream references for the same model:
 - [restate-operator](https://github.com/restatedev/restate-operator) — the
   operator itself, including its CRD reference.
 
-The operator behavior below was verified against chart `3.0.1`. For the
+The operator behavior below was verified against chart `3.0.1` and updated
+from the release notes up to `3.2.2`, the pinned version. For the
 Restate-side compatibility model, see
 [Service versioning](https://docs.restate.dev/services/versioning).
 
@@ -247,7 +248,17 @@ inactive when it is deregistered and then waits out its drain delay like any
 other. Budget for that in pipelines that delete and recreate services.
 
 An object that remains `Terminating` is usually waiting for pinned invocations,
-not stuck. Inspect the Restate deployment before considering finalizer changes.
+not stuck. `kubectl -n restate-apps get restatedeployments -o wide` shows the
+deletion phase, and `.status.deletion` names the revisions and invocations that
+hold it. Inspect the Restate deployment before considering finalizer changes.
+
+`spec.restate.drain.timeoutSeconds` (default 3600) sets a deadline for the
+drain. With the default `spec.restate.drain.onTimeout: hold`, the operator keeps
+waiting after the deadline and reports the phase `Overdue`. `onTimeout: force`,
+or `spec.restate.deletePolicy: force`, deregisters without waiting and abandons
+the invocations still in flight; use it only after deciding that they may be
+lost.
+
 If the target `RestateCluster` no longer exists, the operator permits immediate
 cleanup because it cannot query or drain through that cluster.
 
@@ -285,7 +296,7 @@ refused to register them.
 |---|---|---|
 | `True` | `Deployed` | Latest revision registered and serving new invocations |
 | `False` | `ReplicaSetScaling`, `ReplicaSetPodNotReady`, `ReplicaSetPodNotAvailable` | Pods still starting; normal during a rollout |
-| `False` | initial ReplicaSet status absent | Operator 3.0.1 may put `ReplicaSetNoStatus` in the message rather than the reason; continue waiting for pod status |
+| `False` | `ReplicaSetNoStatus` | The new ReplicaSet has no status yet; continue waiting for pod status |
 | `False` | `AdminCallFailed` | The admin request failed in transport or response decoding; the operator retries |
 | `False` | `AdminCallRejected` | The admin API returned a non-success response, including a 5xx; inspect the response in the message to distinguish a transient server problem from an incompatible registration |
 | `False` | `NotLatest`, `ForeignDeployment` | The revision conflicts with the deployment Restate considers current; inspect the resource, Restate deployments, and operator logs before retrying |

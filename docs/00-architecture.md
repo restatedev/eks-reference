@@ -10,7 +10,8 @@ cross-component problem, or changing the supplied defaults.
 
 The operator behavior described here was verified against the
 [Restate operator](https://github.com/restatedev/restate-operator) at Helm chart
-version `3.0.1`.
+version `3.0.1` and updated from the release notes up to `3.2.2`, the pinned
+version.
 
 ## Design summary
 
@@ -27,6 +28,9 @@ version `3.0.1`.
   and is intentionally restricted to the operator and local port-forward use.
 - NetworkPolicies provide the isolation boundary only when the cluster CNI
   enforces them.
+
+For how Restate replicates partitions, the log and metadata across nodes, see
+[Restate clusters](https://docs.restate.dev/server/clusters).
 
 ## Logical topology
 
@@ -230,7 +234,7 @@ the operator to initialize cluster state.
 The operator treats “already provisioned” as success and caches the outcome in
 `status.provisioned`. Keep provisioning operator-managed while
 `spec.cluster.autoProvision` is enabled: a manual `restatectl provision` call
-can race the operator, and operator 3.0.1 explicitly warns that concurrent
+can race the operator, and the operator explicitly warns that concurrent
 provisioning methods can split the cluster. Diagnose the controller call before
 changing the provisioning method.
 
@@ -352,7 +356,9 @@ s3://<dedicated-bucket>/restate/snapshots/
 The prefix is the same in every installation because the namespace is
 `restate`. A snapshot repository belongs to exactly one Restate cluster, so the
 bucket must be dedicated to this deployment unless the prefix is deliberately
-made cluster-specific in both IAM and Restate configuration.
+made cluster-specific in both IAM and Restate configuration. For how Restate
+creates and uses snapshots, see
+[Snapshots](https://docs.restate.dev/server/snapshots).
 
 ## IAM for snapshots
 
@@ -411,7 +417,7 @@ consumer together:
   `spec.storage.storageClassName` must match.
 - Keep port 9070 private unless a suitable authentication and authorization
   boundary protects it.
-- Experimental runtime settings are pinned to Restate `1.7.7` and must be
+- Runtime settings are reviewed against Restate `1.8.1` and must be
   revalidated during an upgrade.
 
 The rationale for values copied or adapted from Restate Cloud is recorded in

@@ -8,7 +8,7 @@
 resource "helm_release" "restate_operator" {
   name      = "restate-operator"
   chart     = "oci://ghcr.io/restatedev/restate-operator-helm"
-  version   = "3.0.1"
+  version   = "3.2.2"
   namespace = "restate-operator"
 
   values = [file("${path.module}/../../resources/02-restate-operator.values.yaml")]
