@@ -21,7 +21,7 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT = "output/pdf/restate-eks-manual-deployment-reference.pdf"
-DEFAULT_SOURCE_COMMIT = "ef47f0c5316b7077fb4eacebdab53975106e18d6"
+DEFAULT_SOURCE_COMMIT = "d1795265e60420ba9c1c976da8ca1300c6beec6d"
 DEFAULT_SOURCE_DATE = "2026-12-02"
 DEFAULT_PREPARED = "2 December 2026"
 
@@ -431,7 +431,7 @@ story.extend(
         Spacer(1, 17 * mm),
         P(
             f"Repository baseline: <b>{args.baseline}</b><br/>"
-            "Restate image: <b>1.7.7</b> &nbsp;&nbsp; Operator chart: <b>3.0.1</b><br/>"
+            "Restate image: <b>1.8.1</b> &nbsp;&nbsp; Operator chart: <b>3.2.2</b><br/>"
             "Reference topology: <b>3 nodes / 48 partitions / replication 2</b><br/>"
             f"Prepared: <b>{args.prepared}</b>",
             "CoverMeta",
@@ -744,7 +744,7 @@ story.append(
         """
 helm upgrade --install restate-operator \\
   oci://ghcr.io/restatedev/restate-operator-helm \\
-  --version 3.0.1 \\
+  --version 3.2.2 \\
   --namespace restate-operator \\
   --values resources/02-restate-operator.values.yaml \\
   --wait --timeout 5m
@@ -784,7 +784,7 @@ story.append(
 helm registry logout ghcr.io || true
 docker logout ghcr.io || true
 helm pull oci://ghcr.io/restatedev/restate-operator-helm \\
-  --version 3.0.1 --destination /tmp
+  --version 3.2.2 --destination /tmp
 """
     )
 )
@@ -853,6 +853,14 @@ story.append(
         "KEEP PROVISIONING OPERATOR-MANAGED",
         "Please leave provisioning to the operator while <b>spec.cluster.autoProvision</b> is enabled. Running <b>restatectl provision</b> at the same time can race the operator and split cluster initialization. If pods run but remain unready, inspect RestateCluster conditions and operator logs.",
         "red",
+    )
+)
+story.append(Spacer(1, 7))
+story.append(
+    callout(
+        "IMAGE UPDATES",
+        "Restate rebuilds the server image with security updates for the latest patch release of the two most recent minor versions, currently 1.7.x and 1.8.x. The plain tag (<b>1.8.1</b>) moves to each rebuild, and a node keeps the copy it already pulled. A date-suffixed tag such as <b>1.8.1-20261130</b> never changes: pin it when every node must run the reviewed image, and update it on a schedule.",
+        "blue",
     )
 )
 story.append(PageBreak())
