@@ -67,6 +67,11 @@ intentional. A customer performing a standard installation can skip it.
   than cloud's `gp3`: on a shared cluster a generic `gp3` class often already
   exists, StorageClass parameters are immutable (applying over it fails), and
   a scoped name keeps other workloads off a class this stack owns.
+- gp3 performance tiers: Restate Cloud uses the same set of
+  VolumeAttributesClass tiers (6000 to 80,000 IOPS) under names such as
+  `gp3-20k-600`. This repo prefixes them `restate-gp3-*` for the same reason
+  as the StorageClass. Its lowest tier matches the StorageClass's
+  6000 IOPS / 500 MiB/s, so a volume can return to the default.
 - Storage capacity: the source profile uses 1 TiB per node; this reference
   starts with 256 GiB per node. The lower initial allocation avoids
   provisioning unused EBS storage while preserving a path to expand capacity
@@ -90,6 +95,24 @@ intentional. A customer performing a standard installation can skip it.
 The profile's RocksDB write-rate cap remains `1200 MiB/s`. It is an upper bound
 on RocksDB's internal pacing, not a cap below the configured EBS throughput;
 the 500 MiB/s volume is the effective ceiling in this reference deployment.
+
+## Further tuning, not adopted
+
+Restate Cloud's throughput-tuned profiles also change the settings below.
+Cloud measured them only together, so this reference does not adopt them. If
+you try them, change one at a time and run a load test of at least an hour for
+each:
+
+- turning off compression of the log server's WAL and of its L0/L1 files
+  (`RESTATE_LOG_SERVER__ROCKSDB_DISABLE_WAL_COMPRESSION`,
+  `RESTATE_LOG_SERVER__ROCKSDB_DISABLE_L0_L1_COMPRESSION`), and of the
+  partition store's L0/L1 files
+  (`RESTATE_WORKER__STORAGE__ROCKSDB_DISABLE_L0_L1_COMPRESSION`);
+- setting `RESTATE_ROCKSDB_MAX_WRITE_RATE_PER_SECOND` equal to the volume's
+  provisioned throughput (this reference keeps 1200 MiB/s);
+- running on the newest instance generation available, such as AWS Graviton
+  `m8g` instances, and pinning it with a node selector so that Karpenter or
+  Cluster Autoscaler does not pick an older, cheaper family.
 
 ## Coupled settings
 

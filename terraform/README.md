@@ -36,7 +36,7 @@ fail planning with a clear error when the target reports another IP family.
   ├─ snapshot IAM policy, role, trust, and attachment
   ├─ restate-operator and restate-apps namespaces
   ├─ restate-apps NetworkPolicy
-  ├─ restate-gp3 StorageClass
+  ├─ restate-gp3 StorageClass and gp3 VolumeAttributesClass tiers
   └─ Restate operator Helm release and CRDs (CRDs are retained on uninstall)
 
 02-restate
@@ -213,7 +213,8 @@ Confirm in particular:
 - whether the OIDC provider is read or created;
 - the bucket name;
 - the IAM role and policy names;
-- the `restate-gp3` StorageClass;
+- the `restate-gp3` StorageClass and the five `restate-gp3-*`
+  VolumeAttributesClass tiers;
 - the operator namespace and Helm release.
 
 Apply the reviewed plan:
