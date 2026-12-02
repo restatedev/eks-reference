@@ -207,7 +207,7 @@ Restate needs no agent or sidecar; the work is on the platform side.
   |---|---|
   | RocksDB write stops | `restate_rocksdb_is_write_stopped` |
   | Log-server compaction backlog | `restate_rocksdb_estimate_pending_compaction_bytes{db="log-server"}` |
-  | Disk write throughput against the provisioned tier | EBS CloudWatch `VolumeWriteBytes` per volume |
+  | Disk write throughput against the provisioned tier | EBS CloudWatch `VolumeWriteBytes` per volume (a sum per period: divide by the period in seconds to get bytes/s) |
   | Invoker concurrency slots in use | `restate_invoker_concurrency_slots_acquired` minus `restate_invoker_concurrency_slots_released` |
 
 For a direct point-in-time check:
@@ -220,9 +220,9 @@ kubectl -n restate exec restate-2 -- df -h /restate-data
 
 ## Running under load
 
-Restate Cloud, Restate's managed service, measured these effects on a
-three-node cluster of the same
-design (16 vCPU nodes, 48 partitions, replicated log), driving a workflow
+These results come from a benchmark by Restate Cloud, Restate's managed
+service, on a three-node cluster of the same design with smaller nodes
+(16 vCPU, 48 partitions, replicated log). It drove a workflow
 benchmark at up to 8,500 workflows/s for five minutes and 6,000 workflows/s for
 an hour.
 
@@ -234,7 +234,7 @@ an hour.
   A run that stepped up from 500 workflows/s reached 8,500 workflows/s without
   failures. Increase benchmarks and planned traffic migrations in steps the
   same way.
-- **Under sustained load the volume is the limit.** Short runs were limited by
+- **Under sustained load the volume can be the limit.** Short runs were limited by
   CPU. Over an hour at 6,000 workflows/s, the busiest node wrote about
   550 MiB/s to a 600 MiB/s volume, its log-server compaction backlog grew from
   17 to 108 GiB, and p99 latency rose from 181 to 693 ms while throughput held.
@@ -560,13 +560,14 @@ EBS rules decide how to plan the change:
 
 | Rule | Consequence |
 |---|---|
-| One modification per volume every 6 hours | Change size and tier in the same apply. With EBS CSI driver v1.68.1 and csi-resizer v2.3.0, a PVC patch that changes both became a single EBS modification. Two separate applies block further changes for 6 hours after the first. |
+| At most four modifications per volume in 24 hours, one at a time | Change size and tier in the same apply. Tested with EBS CSI driver v1.68.1 and csi-resizer v2.3.0: one PVC patch that changes both produces a single EBS modification. A second change waits until the first completes, which can take hours on a large volume. |
 | At most 500 IOPS per GiB | 20,000 IOPS needs at least 40 GiB, and 80,000 IOPS needs 160 GiB |
 | Volumes never shrink | Size changes are one-way. IOPS and throughput can go down again. |
 | The instance limits EBS too | A tier above the node's EBS bandwidth gives no more throughput. Check with `aws ec2 describe-instance-types --instance-types <type> --query 'InstanceTypes[].EbsInfo.EbsOptimizedInfo'`. |
 
-Removing `volumeAttributesClassName` does not return a volume to the
-StorageClass values. To go back, select `restate-gp3-6k-500`.
+Do not remove `volumeAttributesClassName` once a tier has been applied:
+Kubernetes rejects removing the field from a PVC. To return to the
+StorageClass values, select `restate-gp3-6k-500`.
 
 Confirm the modification on every volume:
 
@@ -574,9 +575,12 @@ Confirm the modification on every volume:
 kubectl -n restate get pvc -o custom-columns='NAME:.metadata.name,SIZE:.status.capacity.storage,TIER:.status.currentVolumeAttributesClassName,MODIFY:.status.modifyVolumeStatus.status'
 ```
 
-`TIER` shows the new class once EBS has finished. A `MODIFY` status of
-`Infeasible` means EBS rejected the change, often because of the 6-hour rule or
-the IOPS-per-GiB limit. Set the field back to its previous value to cancel.
+`TIER` shows the new class once EBS has accepted the change, and `MODIFY` is
+then empty. EBS can take longer to reach full performance. `Infeasible` means
+EBS rejected the parameters, for example because of the IOPS-per-GiB limit.
+Set the field back to its previous value to cancel. A change that stays
+`InProgress` is waiting for an earlier modification or for the 24-hour limit,
+and continues without action.
 
 ### Change runtime sizing or configuration
 

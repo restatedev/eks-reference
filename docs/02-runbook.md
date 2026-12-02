@@ -252,7 +252,7 @@ recreating volumes; see
 [Change storage performance](05-operations.md#change-storage-performance).
 On Kubernetes older than 1.34, the VolumeAttributesClass objects fail to
 apply, because their `storage.k8s.io/v1` API does not exist there. The
-StorageClass still works.
+StorageClass is still created and works.
 
 Before the first cluster apply, choose the metadata provider. The canonical
 manifest uses the replicated provider validated by this repository. An S3

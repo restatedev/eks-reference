@@ -59,6 +59,6 @@ resource "kubernetes_manifest" "gp3_storage_class" {
 }
 
 resource "kubernetes_manifest" "volume_attributes_classes" {
-  for_each = local.volume_attributes_classes
+  for_each = var.create_gp3_performance_tiers ? local.volume_attributes_classes : {}
   manifest = each.value
 }

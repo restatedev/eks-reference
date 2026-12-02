@@ -104,6 +104,7 @@ set.
 | `snapshots_bucket` | ✓ | — | Globally unique bucket name dedicated to this Restate cluster |
 | `create_oidc_provider` | — | `false` | Create the cluster IAM OIDC provider instead of looking it up |
 | `create_service_cidr_egress_policy` | — | `true` | Apply the Service-CIDR egress policy; required where the CNI enforces NetworkPolicy |
+| `create_gp3_performance_tiers` | — | `true` | Apply the gp3 VolumeAttributesClass tiers; set `false` on Kubernetes 1.33 or older, where the stage 01 plan fails otherwise |
 
 Optional stage 03 also reads `cluster_name` and `region`. It accepts the shared
 variable file, but its only additional required input is `service_image`, which
@@ -213,7 +214,8 @@ Confirm in particular:
 - whether the OIDC provider is read or created;
 - the bucket name;
 - the IAM role and policy names;
-- the `restate-gp3` StorageClass and the five `restate-gp3-*`
+- the `restate-gp3` StorageClass and, unless
+  `create_gp3_performance_tiers = false`, the five `restate-gp3-*`
   VolumeAttributesClass tiers;
 - the operator namespace and Helm release.
 

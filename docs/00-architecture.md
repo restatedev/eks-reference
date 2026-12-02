@@ -335,8 +335,8 @@ value before the first apply when the expected workload requires it. See
 
 Disk throughput matters as much as capacity. Under sustained heavy load the
 volume can become the limit; see
-[Running under load](05-operations.md#running-under-load). The same file
-defines VolumeAttributesClass tiers from 6000 IOPS / 500 MiB/s to
+[Running under load](05-operations.md#running-under-load).
+`resources/03-gp3-storageclass.yaml` also defines VolumeAttributesClass tiers from 6000 IOPS / 500 MiB/s to
 80,000 IOPS / 2000 MiB/s. They change a live volume without recreating it. See
 [Change storage performance](05-operations.md#change-storage-performance).
 

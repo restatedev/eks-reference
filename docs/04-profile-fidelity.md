@@ -70,7 +70,7 @@ intentional. A customer performing a standard installation can skip it.
 - gp3 performance tiers: Restate Cloud uses the same set of
   VolumeAttributesClass tiers (6000 to 80,000 IOPS) under names such as
   `gp3-20k-600`. This repo prefixes them `restate-gp3-*` for the same reason
-  as the StorageClass. Its lowest tier matches the StorageClass's
+  as the StorageClass. The lowest tier here matches the StorageClass's
   6000 IOPS / 500 MiB/s, so a volume can return to the default.
 - Storage capacity: the source profile uses 1 TiB per node; this reference
   starts with 256 GiB per node. The lower initial allocation avoids
@@ -96,7 +96,7 @@ The profile's RocksDB write-rate cap remains `1200 MiB/s`. It is an upper bound
 on RocksDB's internal pacing, not a cap below the configured EBS throughput;
 the 500 MiB/s volume is the effective ceiling in this reference deployment.
 
-## Further tuning, not adopted
+## Cloud tuning this reference does not adopt
 
 Restate Cloud's throughput-tuned profiles also change the settings below.
 Cloud measured them only together, so this reference does not adopt them. If
