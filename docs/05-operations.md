@@ -613,30 +613,41 @@ the plain tag (`1.8.1`) moves to the newest rebuild.
 
 | Tag | Changes | Use it when |
 |---|---|---|
-| `1.8.1` | Moves to each rebuild | Restarted pods should pick up security rebuilds without a manifest change |
+| `1.8.1` | Moves to each rebuild | Pods that pull a fresh image should get the newest rebuild without a manifest change |
 | `1.8.1-YYYYMMDD` | Never changes | Every node must run the exact image that was reviewed; update the tag on a schedule |
 
 With the plain tag, a node that has already pulled it keeps its cached copy, so
 pods on different nodes can run different rebuilds. To roll every pod onto the
 newest rebuild, pin the date-suffixed tag, or the image digest, and change it
-in the manifest. Move to a new minor version before Restate stops rebuilding
-the old one: once a newer minor version is released, the oldest one stops
-receiving rebuilds.
+in the manifest.
+
+Restate rebuilds only the two newest minor versions. When 1.9 is released, 1.7
+stops receiving rebuilds, so plan each move to a newer minor version before
+that happens.
 
 ### Upgrade from Restate 1.7
 
 Installs made from earlier versions of this repository run Restate 1.7.7. Moving
-to 1.8.1 is an in-place rolling upgrade, but read the
-[1.8.0 release notes](https://github.com/restatedev/restate/blob/main/release-notes/v1.8.0.md)
-first:
+to 1.8.1 is an in-place rolling upgrade. Read the
+[upgrade and rollback guidance](https://github.com/restatedev/restate/blob/v1.8.1/release-notes/v1.8.0.md#upgrade--rollback-guidance) in the 1.8.0
+release notes first. For this reference:
 
-- every node must run 1.7.3 or later before the upgrade;
-- invocations pinned to service protocol v3 or older fail on 1.8; the release
-  notes give the SQL query that finds them;
+- every node must run 1.7.3 or later before the upgrade, which 1.7.7 meets;
+- invocations pinned to service protocol v3 or older fail on 1.8. Run the
+  [SQL check](https://github.com/restatedev/restate/blob/v1.8.1/release-notes/v1.8.0.md#service-protocol-v3-and-older-no-longer-supported) before
+  the upgrade, and let those invocations finish or terminate them;
+- each partition runs a one-time migration when it first gets a leader on 1.8,
+  and does not serve requests until it finishes. A cluster that already ran
+  vqueues on 1.7.7, as this reference did, has little to migrate;
 - the four `RESTATE_EXPERIMENTAL_ENABLE_*` settings that 1.7.7 needed have no
   effect on 1.8 and are removed from `resources/04-restate-cluster.yaml`;
-- to roll back to 1.7, add those settings back with the old image, and do not
-  turn on any 1.8 feature that the release notes say blocks a rollback.
+- to [roll back](https://github.com/restatedev/restate/blob/v1.8.1/release-notes/v1.8.0.md#rolling-back) to 1.7, use the old image with
+  `RESTATE_EXPERIMENTAL_ENABLE_VQUEUES` and
+  `RESTATE_EXPERIMENTAL_ENABLE_SCOPED_VIRTUAL_OBJECTS` set to `true`. A rollback
+  is no longer possible after you turn on
+  `experimental-enable-schema-bilrost-encoding` or
+  `experimental-enable-inconsistent-state-mutation-cleanup`, so leave both off
+  until you are sure you will stay on 1.8.
 
 Roll one pod at a time and check `restatectl status` between pods.
 

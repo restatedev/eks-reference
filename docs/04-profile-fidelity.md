@@ -13,7 +13,7 @@ intentional. A customer performing a standard installation can skip it.
 ## Kept 1:1
 
 - **Image** `docker.restate.dev/restatedev/restate:1.8.1`, the release the
-  profile runs. Cloud pins a date-suffixed security rebuild of it; this
+  profile runs. Restate Cloud pins a date-suffixed security rebuild of it; this
   reference uses the plain tag, which moves to each rebuild (see
   [Restate image updates](05-operations.md#restate-image-updates)).
 - **Sizing**: 3 replicas × requests 24 CPU / 50 Gi. Limits are **memory-only on

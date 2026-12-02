@@ -35,8 +35,8 @@ described below. Upstream references for the same model:
 - [restate-operator](https://github.com/restatedev/restate-operator) — the
   operator itself, including its CRD reference.
 
-The operator behavior below was verified against chart `3.0.1` and reviewed
-against the release notes up to `3.2.2`, the pinned version. For the
+The operator behavior below was verified against chart `3.0.1` and updated
+from the release notes up to `3.2.2`, the pinned version. For the
 Restate-side compatibility model, see
 [Service versioning](https://docs.restate.dev/services/versioning).
 
