@@ -11,12 +11,12 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
       - uses: opentofu/setup-opentofu@v2
         with:
-          tofu_version: "1.12.6"
+          tofu_version: "1.13.11"
           tofu_wrapper: false
       - run: ./scripts/validate.sh

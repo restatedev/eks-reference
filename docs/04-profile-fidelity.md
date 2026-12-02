@@ -12,9 +12,10 @@ intentional. A customer performing a standard installation can skip it.
 
 ## Kept 1:1
 
-- **Image pin** `docker.restate.dev/restatedev/restate:1.7.7` — the profile's
-  `restateImageOverride`. The `RESTATE_EXPERIMENTAL_*` flags are validated
-  against exactly this version; revisit them on any upgrade.
+- **Image** `docker.restate.dev/restatedev/restate:1.8.1`, the release the
+  profile runs. Cloud pins a date-suffixed security rebuild of it; this
+  reference uses the plain tag, which moves to each rebuild (see
+  [Restate image updates](05-operations.md#restate-image-updates)).
 - **Sizing**: 3 replicas × requests 24 CPU / 50 Gi. Limits are **memory-only on
   purpose** (the profile expresses "no CPU limit"): Restate may burst above 24
   cores when the node has headroom. Leave the CPU limit unset.
@@ -26,9 +27,10 @@ intentional. A customer performing a standard installation can skip it.
   inside the 50 Gi limit: 20 GiB rocksdb (≤60% of it memtables) + 3 GiB
   bifrost cache + 6 GiB invoker + 4 GiB query engine = 33 GiB accounted, rest
   is unaccounted-overhead headroom.
-- **vqueues + scoped virtual objects** (`RESTATE_EXPERIMENTAL_ENABLE_VQUEUES`
-  / `…_SCOPED_VIRTUAL_OBJECTS`): enabled together — scoped VOs build on
-  vqueues and share their storage format.
+- **vqueues, scoped virtual objects and service protocol v7** are on by
+  default from Restate 1.8. The profile still sets the 1.7 flags that enabled
+  them (`RESTATE_EXPERIMENTAL_ENABLE_*`); they have no effect on 1.8, so this
+  reference drops them.
 - **Scheduling**: required hostname anti-affinity + preferred zone spread; the
   `cloud.restate.dev/interruptible` toleration (inert unless you taint nodes
   with it).
@@ -120,7 +122,7 @@ Review these values together rather than editing one in isolation:
 
 | Change | Also review |
 |---|---|
-| Restate image | Every `RESTATE_EXPERIMENTAL_*` flag, config-key compatibility, and `restatectl` commands |
+| Restate image | Release notes, every `RESTATE_*` setting and its meaning, and `restatectl` commands |
 | Replica count | `REPLICAS`, generated peer list, scheduling capacity, and failure tolerance |
 | Memory limit | RocksDB, Bifrost, invoker, query-engine budgets, and runtime overhead |
 | Storage performance | RocksDB pacing, compaction behavior, EBS limits, and cost |

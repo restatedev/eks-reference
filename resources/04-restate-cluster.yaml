@@ -45,9 +45,10 @@ spec:
     autoProvision: true
 
   compute:
-    # Profile pins this exact image (restateImageOverride). Same artifact is on
-    # ghcr.io/restatedev/restate:1.7.7 and docker.io/restatedev/restate:1.7.7.
-    image: docker.restate.dev/restatedev/restate:1.7.7
+    # Same artifact as ghcr.io/restatedev/restate:1.8.1. The plain tag moves to
+    # each security rebuild; pin a date-suffixed tag such as 1.8.1-20261130 for
+    # an image that never changes. See docs/05-operations.md#restate-image-updates.
+    image: docker.restate.dev/restatedev/restate:1.8.1
     replicas: 3
     resources:
       requests:
@@ -219,19 +220,6 @@ spec:
       #
       # - name: RESTATE_INGRESS__ADVERTISED_ADDRESS
       #   value: http://localhost:8080/
-
-      # ---- experimental flags: the profile pins image 1.7.7, these flags are
-      # ---- validated against exactly that version — revisit on any upgrade ----
-      - name: RESTATE_EXPERIMENTAL_ENABLE_PROTOCOL_V7
-        value: "true"
-      - name: RESTATE_EXPERIMENTAL_ENABLE_UNIQUE_RANDOM_SEEDS
-        value: "true"
-      # vqueues + scoped virtual objects are enabled together: scoped VOs
-      # build on vqueues and share their storage format.
-      - name: RESTATE_EXPERIMENTAL_ENABLE_VQUEUES
-        value: "true"
-      - name: RESTATE_EXPERIMENTAL_ENABLE_SCOPED_VIRTUAL_OBJECTS
-        value: "true"
 
       # ---- partition snapshots to S3 (required for a replicated cluster:
       # ---- lets trimmed-log nodes and replacement pods bootstrap from S3

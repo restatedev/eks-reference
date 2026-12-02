@@ -450,7 +450,7 @@ The operator provisions the cluster after `restate-0` is Running; Restate pods
 become Ready afterwards. Look for failed provisioning, metadata peer DNS, or
 configuration validation errors. Keep provisioning operator-managed while
 `spec.cluster.autoProvision` remains enabled: running `restatectl provision`
-can race the controller, and operator 3.0.1 warns that concurrent provisioning
+can race the controller, and the operator warns that concurrent provisioning
 methods can split the cluster.
 
 ### A RestateDeployment is not Ready
@@ -604,14 +604,50 @@ pod's selectors, taints, and host anti-affinity. Provide that capacity before
 draining, or expect the pod to remain Pending until an eligible node is
 available. Check `restatectl status` between nodes, as for any other roll.
 
+### Restate image updates
+
+Restate rebuilds the server image with security updates for the latest patch
+release of the two most recent minor versions, currently 1.7.x and 1.8.x. Each
+rebuild is published under a date-suffixed tag, such as `1.8.1-20261130`, and
+the plain tag (`1.8.1`) moves to the newest rebuild.
+
+| Tag | Changes | Use it when |
+|---|---|---|
+| `1.8.1` | Moves to each rebuild | Restarted pods should pick up security rebuilds without a manifest change |
+| `1.8.1-YYYYMMDD` | Never changes | Every node must run the exact image that was reviewed; update the tag on a schedule |
+
+With the plain tag, a node that has already pulled it keeps its cached copy, so
+pods on different nodes can run different rebuilds. To roll every pod onto the
+newest rebuild, pin the date-suffixed tag, or the image digest, and change it
+in the manifest. Move to a new minor version before Restate stops rebuilding
+the old one: once a newer minor version is released, the oldest one stops
+receiving rebuilds.
+
+### Upgrade from Restate 1.7
+
+Installs made from earlier versions of this repository run Restate 1.7.7. Moving
+to 1.8.1 is an in-place rolling upgrade, but read the
+[1.8.0 release notes](https://github.com/restatedev/restate/blob/main/release-notes/v1.8.0.md)
+first:
+
+- every node must run 1.7.3 or later before the upgrade;
+- invocations pinned to service protocol v3 or older fail on 1.8; the release
+  notes give the SQL query that finds them;
+- the four `RESTATE_EXPERIMENTAL_ENABLE_*` settings that 1.7.7 needed have no
+  effect on 1.8 and are removed from `resources/04-restate-cluster.yaml`;
+- to roll back to 1.7, add those settings back with the old image, and do not
+  turn on any 1.8 feature that the release notes say blocks a rollback.
+
+Roll one pod at a time and check `restatectl status` between pods.
+
 ### Upgrade Restate or the operator
 
 The image and chart are intentionally pinned. Before upgrading:
 
 1. read both Restate and operator release notes;
 2. verify that the operator version supports the target Restate version and CRD;
-3. revalidate every `RESTATE_EXPERIMENTAL_*` option and the profile-derived
-   tuning in `resources/04-restate-cluster.yaml`;
+3. revalidate every `RESTATE_*` setting, including any `RESTATE_EXPERIMENTAL_*`
+   option, and the profile-derived tuning in `resources/04-restate-cluster.yaml`;
 4. take and verify a snapshot;
 5. test the change outside production;
 6. update the documented version baseline and profile-fidelity notes with the
@@ -723,7 +759,9 @@ kubectl delete restatecluster restate --wait=true --timeout=15m
 ```
 
 If service deletion times out, inspect the pinned invocations and continue
-waiting. Allow the finalizer to complete before deleting the cluster.
+waiting. `kubectl -n restate-apps get restatedeployments -o wide` shows each
+deletion's phase, and `.status.deletion` names the revisions and invocations
+that hold it. Allow the finalizer to complete before deleting the cluster.
 
 The remaining manual-path Kubernetes cleanup after steps 1–4 is:
 

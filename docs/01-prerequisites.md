@@ -318,7 +318,7 @@ Verify either way with an explicit pull before installing the operator:
 
 ```bash
 helm pull oci://ghcr.io/restatedev/restate-operator-helm \
-  --version 3.0.1 --destination /tmp
+  --version 3.2.2 --destination /tmp
 ```
 
 ## Tooling

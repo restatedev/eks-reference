@@ -34,8 +34,8 @@ infrastructure settings, including its initial storage capacity; the
 | Data volume | 256 GiB encrypted `restate-gp3` EBS volume; monitor utilization and expand with headroom |
 | Partitions | 48 |
 | Node replication | 2 |
-| Restate image | `docker.restate.dev/restatedev/restate:1.7.7` |
-| Operator chart | `3.0.1` |
+| Restate image | `docker.restate.dev/restatedev/restate:1.8.1` |
+| Operator chart | `3.2.2` |
 
 > [!IMPORTANT]
 > This repository does **not** create an EKS cluster, VPC, worker nodes,
@@ -223,8 +223,11 @@ cluster or AWS account.
   repository does not define a complete disaster-recovery procedure.
 - The validated cluster manifest uses replicated metadata. Decide whether to
   adopt the documented S3 metadata option before the first cluster apply.
-- Runtime upgrades require re-validating the experimental vqueues settings and
-  should not be performed by changing the image alone.
+- Runtime upgrades require re-validating the profile-derived settings and
+  should not be performed by changing the image alone. Restate publishes
+  security rebuilds of the image for the latest patch release of the two most
+  recent minor versions; see
+  [Restate image updates](docs/05-operations.md#restate-image-updates).
 - The example SDK service has placeholder image and sizing values; treat it as
   a skeleton, not a production application template.
 

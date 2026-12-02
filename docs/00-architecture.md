@@ -10,7 +10,7 @@ cross-component problem, or changing the supplied defaults.
 
 The operator behavior described here was verified against the
 [Restate operator](https://github.com/restatedev/restate-operator) at Helm chart
-version `3.0.1`.
+version `3.2.2`.
 
 ## Design summary
 
@@ -230,7 +230,7 @@ the operator to initialize cluster state.
 The operator treats “already provisioned” as success and caches the outcome in
 `status.provisioned`. Keep provisioning operator-managed while
 `spec.cluster.autoProvision` is enabled: a manual `restatectl provision` call
-can race the operator, and operator 3.0.1 explicitly warns that concurrent
+can race the operator, and the operator explicitly warns that concurrent
 provisioning methods can split the cluster. Diagnose the controller call before
 changing the provisioning method.
 
@@ -411,7 +411,7 @@ consumer together:
   `spec.storage.storageClassName` must match.
 - Keep port 9070 private unless a suitable authentication and authorization
   boundary protects it.
-- Experimental runtime settings are pinned to Restate `1.7.7` and must be
+- Runtime settings are reviewed against Restate `1.8.1` and must be
   revalidated during an upgrade.
 
 The rationale for values copied or adapted from Restate Cloud is recorded in

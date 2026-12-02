@@ -194,7 +194,7 @@ Kubernetes manifest:
 ```bash
 helm upgrade --install restate-operator \
   oci://ghcr.io/restatedev/restate-operator-helm \
-  --version 3.0.1 \
+  --version 3.2.2 \
   --namespace restate-operator \
   --values resources/02-restate-operator.values.yaml \
   --wait \
@@ -225,7 +225,7 @@ falling back to anonymous access. Clear it and retry the pull on its own:
 helm registry logout ghcr.io || true
 docker logout ghcr.io || true
 helm pull oci://ghcr.io/restatedev/restate-operator-helm \
-  --version 3.0.1 --destination /tmp
+  --version 3.2.2 --destination /tmp
 ```
 
 If the unauthenticated pull also fails, your environment blocks anonymous
@@ -302,7 +302,7 @@ kubectl -n restate exec restate-0 -- restatectl status
 If automatic provisioning fails after the pods are Running, inspect the
 `RestateCluster` conditions and operator logs. Do **not** run
 `restatectl provision` while `spec.cluster.autoProvision` remains enabled: it
-can race the controller and operator 3.0.1 warns that concurrent provisioning
+can race the controller and the operator warns that concurrent provisioning
 methods can split the cluster.
 
 For the full sequence, see

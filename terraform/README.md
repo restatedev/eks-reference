@@ -148,7 +148,7 @@ provider for the same issuer.
 ## Operator chart registry access
 
 Stage 01 fetches the operator as the OCI chart
-`oci://ghcr.io/restatedev/restate-operator-helm:3.0.1`. The package is public
+`oci://ghcr.io/restatedev/restate-operator-helm:3.2.2`. The package is public
 and pulls anonymously, so no registry credentials are needed. Note that the
 Helm provider fetches the chart during **plan**, not only during apply, so a
 registry problem surfaces before anything is created.
