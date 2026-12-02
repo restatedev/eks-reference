@@ -21,7 +21,7 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT = "output/pdf/restate-eks-manual-deployment-reference.pdf"
-DEFAULT_SOURCE_COMMIT = "26b6bc6a79d55f70f28c206e5def83120d949be8"
+DEFAULT_SOURCE_COMMIT = "2466b5511feff81cacf18c5ff53c94fc7c734c28"
 DEFAULT_SOURCE_DATE = "2026-12-02"
 DEFAULT_PREPARED = "2 December 2026"
 
@@ -859,7 +859,7 @@ story.append(Spacer(1, 7))
 story.append(
     callout(
         "IMAGE UPDATES",
-        "Restate rebuilds the server image with security updates for the latest patch release of the two most recent minor versions, currently 1.7.x and 1.8.x. The plain tag (<b>1.8.1</b>) moves to each rebuild, and a node keeps the copy it already pulled. A date-suffixed tag such as <b>1.8.1-20261130</b> never changes: pin it when every node must run the reviewed image, and update it on a schedule.",
+        "Restate rebuilds the server image with security updates for the latest patch release of the two most recent minor versions, currently 1.7.x and 1.8.x. The plain tag (<b>1.8.1</b>) moves to each rebuild, and a node keeps the copy it already pulled. A date-suffixed tag such as <b>1.8.1-20261130</b> never changes: pin it when every node must run the reviewed image, and update it on a schedule. Upgrade to the latest patch release of your minor version; Restate supports rolling back to the previous minor version.",
         "blue",
     )
 )
