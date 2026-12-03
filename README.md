@@ -29,11 +29,11 @@ infrastructure settings, including its initial storage capacity; the
 
 | Setting | Value |
 |---|---|
-| Restate nodes | 3, with hard host anti-affinity |
+| Restate nodes | 3, one per node and one per Availability Zone |
 | Per-node request | 24 vCPU, 50 GiB memory |
 | Data volume | 256 GiB encrypted `restate-gp3` EBS volume; monitor utilization and expand with headroom |
 | Partitions | 48 |
-| Node replication | 2 |
+| Replication | `{ zone = 2 }`: two copies, in two AZs |
 | Restate image | `docker.restate.dev/restatedev/restate:1.8.1` |
 | Operator chart | `3.2.2` |
 

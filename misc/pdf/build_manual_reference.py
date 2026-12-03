@@ -432,7 +432,7 @@ story.extend(
         P(
             f"Repository baseline: <b>{args.baseline}</b><br/>"
             "Restate image: <b>1.8.1</b> &nbsp;&nbsp; Operator chart: <b>3.2.2</b><br/>"
-            "Reference topology: <b>3 nodes / 48 partitions / replication 2</b><br/>"
+            "Reference topology: <b>3 nodes in 3 AZs / 48 partitions / zone replication 2</b><br/>"
             f"Prepared: <b>{args.prepared}</b>",
             "CoverMeta",
         ),
@@ -506,9 +506,9 @@ story.append(
         ["Check", "Ready when", "Why it matters"],
         [
             ("Identity", "AWS account, region, EKS name, and kubectl context are confirmed", "Prevents a correct deployment to the wrong environment"),
-            ("Capacity", "3 eligible nodes each have at least 24 CPU and 50 GiB remaining by requests", "Hard host anti-affinity allows one Restate pod per node"),
+            ("Capacity", "3 eligible nodes, one per Availability Zone, each with at least 24 CPU and 50 GiB remaining by requests", "One Restate pod per node and per AZ, so the cluster survives losing one AZ"),
             ("Storage", "EBS CSI controller is healthy; persistent EBS is supported", "The three data volumes must survive node replacement"),
-            ("Kubernetes", "1.34 or later, if you will use the gp3 performance tiers", "Older versions reject the tiers; the StorageClass still works. With Terraform, set create_gp3_performance_tiers = false"),
+            ("Kubernetes", "1.35 or later", "Pods carry their zone labels from 1.35; a Restate pod without them refuses to start"),
             ("IP family", "EKS reports ipv4 and a Service IPv4 CIDR", "The supplied Service-CIDR policy is IPv4-only"),
             ("NetworkPolicy", "Enforcement state and trust decision are documented", "Objects are inert unless the CNI enforces them"),
             ("Snapshots", "A unique, dedicated S3 bucket exists in the target region", "The configured snapshot prefix is shared by every default install"),
@@ -949,7 +949,7 @@ story.append(
         ["Evidence to retain", "Acceptance criterion"],
         [
             ("RestateCluster", "status.provisioned=true and Ready=True"),
-            ("Placement", "restate-0, restate-1, and restate-2 Ready on different nodes"),
+            ("Placement", "restate-0, restate-1, and restate-2 Ready on different nodes in three AZs; restatectl nodes list --extra shows each LOCATION"),
             ("Persistent data", "Three PVCs Bound through restate-gp3; PV/PVC/AZ/EBS mapping recorded"),
             ("Restate health", "restatectl status reports healthy nodes, logs, and partitions"),
             ("Snapshots", "Manual snapshot command and S3 object listing captured"),
@@ -1047,7 +1047,7 @@ story.append(
     data_table(
         ["Symptom", "First evidence", "Common cause or safe action"],
         [
-            ("Pod Pending", "Pod describe, events, node Allocated resources", "Capacity, anti-affinity, taint, EBS CSI, or an unavailable AZ"),
+            ("Pod Pending", "Pod describe, events, node Allocated resources", "Capacity, anti-affinity, zone spread, taint, EBS CSI, or an unavailable AZ"),
             ("Pods Running, not Ready", "RestateCluster YAML, Restate logs, operator logs", "Provisioning, peer DNS, or config validation; keep provisioning operator-managed"),
             ("Snapshot fails", "ServiceAccount, role trust, pod env, S3 path", "Wrong ARN, bucket, region, IAM policy, OIDC, or private endpoint blocked by egress"),
             ("SDK revision not Ready", "RestateDeployment describe, operator logs, pod IP vs ClusterIP", "Image/port issue or missing Service-CIDR egress rule"),

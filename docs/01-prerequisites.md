@@ -23,10 +23,11 @@ checklist has passed.
 - [ ] At least three eligible nodes each have 24 vCPU and 50 GiB memory
       available for new pod requests after existing workload requests.
 - [ ] The EBS CSI driver is installed and healthy.
-- [ ] The cluster runs Kubernetes 1.34 or later, which the gp3
-      VolumeAttributesClass tiers need. On an older cluster, skip the tiers:
-      the manual path applies them separately, and the Terraform path needs
-      `create_gp3_performance_tiers = false`.
+- [ ] The cluster runs Kubernetes 1.35 or later. From 1.35, pods carry
+      their node's `topology.kubernetes.io/region` and `zone` labels, which
+      give each Restate node its location; a pod without them refuses to
+      start.
+- [ ] Eligible nodes exist in three Availability Zones.
 - [ ] Restate data will use persistent EBS, not instance-store volumes.
 - [ ] The EKS cluster uses the IPv4 IP family; this reference does not support
       IPv6 clusters.
@@ -74,17 +75,21 @@ the cluster's `serviceIpv4Cidr` for the EKS VPC CNI egress policy.
 
 ## EKS capacity
 
-The manifest requests three Restate pods at 24 vCPU and 50 GiB memory each and
-uses required hostname anti-affinity. Kubernetes must find three different
-eligible nodes.
+The manifest requests three Restate pods at 24 vCPU and 50 GiB memory each,
+one per node and spread evenly over three Availability Zones. Kubernetes must
+find one eligible node in each AZ.
 
 | Requirement | Why |
 |---|---|
-| 3 eligible nodes | Hard anti-affinity allows one Restate pod per node |
+| 3 eligible nodes, one per AZ | Hard anti-affinity allows one Restate pod per node; the zone spread places one per AZ |
 | ≥24 vCPU available for new requests per node | Matches the pod request after existing pod requests |
 | ≥50 GiB available for new requests per node | Matches the request and memory limit after existing pod requests |
-| Prefer 3 Availability Zones | Reduces correlated node/AZ failure risk |
+| 3 Availability Zones | `{ zone = 2 }` replication and the metadata quorum survive losing one AZ |
 | Persistent EBS support | Restate data must survive node replacement |
+
+For a 5-node cluster, set `replicas: 5` and the `REPLICAS` env var to `"5"`
+in `resources/04-restate-cluster.yaml`, and provide five eligible nodes
+spread 2/2/1 over the three AZs.
 
 `m7i.8xlarge` fits comfortably. `c7i.8xlarge` also fits, and has been measured:
 on EKS 1.34 with AL2023, a `c7i.8xlarge` reports 31,850m CPU and 58.9 GiB

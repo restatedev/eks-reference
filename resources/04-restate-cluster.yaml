@@ -35,7 +35,7 @@ spec:
   # Operator-managed bootstrap: once the restate-0 pod is Running, the
   # operator calls the ProvisionCluster gRPC API on it (node port 5122) with
   # no explicit parameters, so the contacted node's configured defaults apply
-  # (default-num-partitions = 48, default-replication = { node = 2 } from the
+  # (default-num-partitions = 48, default-replication = { zone = 2 } from the
   # config TOML below). "Already provisioned" is treated as success and the
   # result is cached in status.provisioned, so this runs at most once.
   #
@@ -85,6 +85,16 @@ spec:
 
         export RESTATE_METADATA_CLIENT__ADDRESSES="[$addresses]"
         export RESTATE_FORCE_NODE_ID=$(expr ${POD_INDEX} + 1)
+
+        # Zone-aware replication needs every node's location. The operator
+        # sets POD_REGION and POD_ZONE from the pod's topology labels, which
+        # Kubernetes adds from 1.35. Refuse to start without them: a node that
+        # joins without a location breaks log placement.
+        if [ -z "${POD_REGION:-}" ] || [ -z "${POD_ZONE:-}" ]; then
+          echo "refusing to start: pod has no topology.kubernetes.io/region and zone labels" >&2
+          exit 1
+        fi
+        export RESTATE_LOCATION="${POD_REGION}.${POD_ZONE}"
 
         exec restate-server
 
@@ -249,9 +259,7 @@ spec:
       - name: RESTATE_WORKER__SNAPSHOTS__NUM_RETAINED
         value: "2"
 
-    # Keep one Restate pod per node. Prefer spreading across AZs without making
-    # it a scheduling requirement, so replicas can still schedule when there
-    # are more replicas than zones.
+    # One Restate pod per node.
     affinity:
       podAntiAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
@@ -264,18 +272,22 @@ spec:
                   operator: In
                   values: ["restate"]
             topologyKey: kubernetes.io/hostname
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            podAffinityTerm:
-              labelSelector:
-                matchExpressions:
-                  - key: app.kubernetes.io/name
-                    operator: In
-                    values: ["restate"]
-                  - key: app.kubernetes.io/instance
-                    operator: In
-                    values: ["restate"]
-              topologyKey: topology.kubernetes.io/zone
+
+    # Spread pods evenly over three AZs (1/1/1 for 3 replicas, 2/2/1 for 5),
+    # so `{ zone = 2 }` replication and the metadata quorum survive losing
+    # one AZ. A pod waits for a node in the right AZ rather than doubling up.
+    # nodeTaintsPolicy Ignore keeps the nodes of a failed AZ counting as a
+    # zone, so pods in the healthy AZs can still restart during the outage.
+    topologySpreadConstraints:
+      - topologyKey: topology.kubernetes.io/zone
+        maxSkew: 1
+        minDomains: 3
+        whenUnsatisfiable: DoNotSchedule
+        nodeTaintsPolicy: Ignore
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: restate
+            app.kubernetes.io/instance: restate
 
     # From the profile. Only *permits* scheduling onto nodes tainted
     # cloud.restate.dev/interruptible=true; inert if no node carries the taint.
@@ -285,10 +297,12 @@ spec:
         value: "true"
         effect: NoSchedule
 
-  # Server config. The cloud profile sets default-num-partitions (48) and
-  # default-replication ({node: 2}, two replicas per partition) via env vars.
-  # Folded into the TOML here for readability, with the same effective config.
-  # These defaults are also what provisioning adopts: the operator's
+  # Server config. default-num-partitions (48) comes from the cloud profile.
+  # default-replication keeps two copies of every log record and partition,
+  # in two different AZs. These defaults are read only when the cluster is
+  # provisioned; change replication on a running cluster with
+  # `restatectl config set` (docs/05-operations.md#zone-aware-replication).
+  # They are also what provisioning adopts: the operator's
   # ProvisionCluster call sends no explicit parameters. Keep provisioning
   # operator-managed here because a concurrent manual `restatectl provision`
   # call may race it and split the cluster.
@@ -306,7 +320,7 @@ spec:
     # and validates that this is explicitly false.
     auto-provision = false
     default-num-partitions = 48
-    default-replication = { node = 2 }
+    default-replication = { zone = 2 }
 
     [admin]
     bind-address = "0.0.0.0:9070"
