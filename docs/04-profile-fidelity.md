@@ -24,15 +24,23 @@ intentional. A customer performing a standard installation can skip it.
   inside the 50 Gi limit: 20 GiB rocksdb (≤60% of it memtables) + 3 GiB
   bifrost cache + 6 GiB invoker + 4 GiB query engine = 33 GiB accounted, rest
   is unaccounted-overhead headroom.
-- **Scheduling**: required hostname anti-affinity + preferred zone spread; the
+- **Scheduling**: required hostname anti-affinity; the
   `cloud.restate.dev/interruptible` toleration (inert unless you taint nodes
   with it).
 
 ## Moved, same effect
 
-- `default-num-partitions = 48` and `default-replication = { node = 2 }` are
-  set in the config TOML instead of env vars — cloud computes them at render
-  time; folding them into the TOML reads better. Same effective config.
+- `default-num-partitions = 48` is set in the config TOML instead of an env
+  var — cloud computes it at render time; folding it into the TOML reads
+  better. Same effective config.
+
+## Changed
+
+- **Zone-aware placement and replication**: a hard zone spread
+  (`topologySpreadConstraints`, `maxSkew: 1`, `minDomains: 3`), each node's
+  `RESTATE_LOCATION` set from its pod's region and zone, and
+  `default-replication = { zone = 2 }` instead of the profile's `{ node = 2 }`.
+  The cluster survives losing one Availability Zone.
 
 ## Dropped (cloud-control-plane machinery)
 

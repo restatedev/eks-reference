@@ -283,10 +283,10 @@ kubectl -n restate get pods,pvc -w
 
 The sequence is expected to be:
 
-1. `restate-0..2` are scheduled on different nodes;
+1. `restate-0..2` are scheduled on different nodes, one per AZ;
 2. EBS PVCs bind in each pod's Availability Zone;
 3. pods start unprovisioned and form the metadata cluster;
-4. the operator provisions 48 partitions with node replication 2;
+4. the operator provisions 48 partitions with `{ zone = 2 }` replication;
 5. all three pods become Ready and the CR reports `Ready=True`.
 
 Wait and verify:

@@ -212,10 +212,12 @@ The key settings are:
 - `spec.cluster.autoProvision: true`, so the operator performs the one-time
   provisioning call;
 - `default-num-partitions = 48` and
-  `default-replication = { node = 2 }`, used by that call.
+  `default-replication = { zone = 2 }`, used by that call;
+- each node's `RESTATE_LOCATION`, `<region>.<zone>`, set by the startup script
+  from the pod's topology labels, which `{ zone = 2 }` places copies by.
 
-A three-node cluster with this replication setting remains available with a 
-single one node down. The log remains available as long as two-node write
+A three-node cluster with this replication setting remains available with one
+node, or one AZ, down. The log remains available as long as two-node write
 quorum can be reached. This also allows each partition to have a leader and
 one warm replica; either node can be lost while preserving the partition, with 
 minimal disruption to processing latency.
@@ -270,8 +272,8 @@ they are not equally replaceable:
 | Cluster metadata (node, log, and partition configuration; service schemas) | `metadata-server`, Raft, majority of nodes | **Cluster loss.** Nodes cannot agree on cluster membership or log configuration without it |
 | Partition stores (RocksDB state per partition) | `worker` | **Recoverable.** Rebuilt from the latest snapshot in the bucket plus replay of the log after it |
 
-With node replication `2` on three nodes, losing one node's volume loses
-nothing; losing two volumes at once loses log records that had not yet been
+With `{ zone = 2 }` replication on three nodes in three AZs, losing one node's
+volume, or a whole AZ, loses nothing; losing two volumes at once loses log records that had not yet been
 covered by a snapshot, and can lose the metadata Raft majority. Partition
 snapshots in S3 exist to speed up that rebuild and to let the log be trimmed;
 they are not a backup of the cluster. There is no supported backup and restore

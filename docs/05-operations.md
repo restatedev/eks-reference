@@ -430,6 +430,8 @@ Common causes:
 
 - fewer than three eligible nodes because hard anti-affinity permits only one
   Restate pod per node;
+- no eligible node in the AZ the zone spread requires (`didn't match pod
+  topology spread constraints` in the events);
 - less than 24 vCPU or 50 GiB memory remaining after existing pod requests on
   an eligible node—the `Allocated resources` section, not `kubectl top`, is the
   scheduler-relevant view;
@@ -437,6 +439,12 @@ Common causes:
 - the EBS CSI driver is absent or unhealthy;
 - no subnet/AZ is available for an EBS volume selected by
   `WaitForFirstConsumer`.
+
+### A Restate pod crash-loops with "refusing to start"
+
+The pod has no `topology.kubernetes.io/region` or `zone` label, so the node
+would join without a location. Pods get these labels from Kubernetes 1.35.
+Check with `kubectl -n restate get pod <pod> --show-labels`.
 
 ### Pods are Running but not Ready
 
@@ -591,6 +599,39 @@ affect a live replicated system. Before applying:
 2. inspect the operator's planned diff or Terraform plan;
 3. change one dimension at a time;
 4. watch pods and `restatectl status` until the cluster is healthy again.
+
+### Zone-aware replication
+
+The manifest replicates by zone: `default-replication = { zone = 2 }` keeps two
+copies of every log record and partition in two different AZs, and each node
+learns its AZ from `RESTATE_LOCATION`. Check that every node has its location:
+
+```bash
+kubectl -n restate exec restate-0 -- restatectl nodes list --extra
+```
+
+The `LOCATION` column must read `<region>.<zone>` on every node.
+
+Things to know:
+
+- `default-replication` is read only when the cluster is first provisioned.
+  To change replication on a running cluster, set it explicitly; for example,
+  to move an existing `{ node = 2 }` install to zone replication once every
+  node shows its location:
+
+  ```bash
+  kubectl -n restate exec restate-0 -- restatectl config set \
+    --log-replication '{zone: 2}' --partition-replication '{zone: 2}'
+  ```
+
+  Partitions whose copies sit in one AZ then move, each bootstrapping from a
+  snapshot, so check the snapshot path first. Expect a short rise in latency.
+- A node's location cannot be cleared once set, and a node that joins a
+  `{ zone = 2 }` cluster without one breaks log placement. The startup script
+  therefore refuses to start a pod without topology labels.
+- EBS volumes are zonal, so each pod always returns to its volume's AZ. Under
+  zone replication, do not move a node to another AZ by moving its volume;
+  replace the node instead.
 
 ### Node maintenance
 
